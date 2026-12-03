@@ -10,3 +10,17 @@ export function normalizeDate(value) {
   const date = new Date(iso + 'T00:00:00Z');
   return !Number.isNaN(date.valueOf()) && date.toISOString().slice(0, 10) === iso ? iso : null;
 }
+
+export function extractDates(text) {
+  return [
+    ...new Set(
+      [...text.matchAll(/\b(?:\d{4}-\d{2}-\d{2}|\d{2}\/\d{2}\/\d{4})\b/g)]
+        .map(([value]) => normalizeDate(value))
+        .filter(Boolean),
+    ),
+  ];
+}
+
+export function dateRows(text) {
+  return [...text.matchAll(/^[ \t|]*(?:document[ \t]+)?date\b[ \t:;|]+[^\r\n]+/gim)];
+}

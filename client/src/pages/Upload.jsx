@@ -3,6 +3,9 @@ import { Link } from 'react-router-dom';
 import { UploadCloud, Files, ShieldCheck, X, FileText } from 'lucide-react';
 import { api } from '../api';
 import { Heading, ErrorNotice, Status } from '../components/UI';
+
+const finished = (state) => ['ready', 'needs_review', 'failed'].includes(state);
+
 export default function Upload() {
   const [files, setFiles] = useState([]),
     [results, setResults] = useState([]),
@@ -35,16 +38,14 @@ export default function Upload() {
     }
   }
   useEffect(() => {
-    const running = results.filter(
-      (r) => r.jobId && !['ready', 'needs_review', 'failed'].includes(r.state),
-    );
+    const running = results.filter((r) => r.jobId && !finished(r.state));
     if (!running.length) return;
     const sources = running.map((row) => {
       const source = new EventSource('/api/jobs/' + row.jobId + '/events');
       source.onmessage = (e) => {
         const status = JSON.parse(e.data);
         setResults((old) => old.map((r) => (r.jobId === row.jobId ? { ...r, ...status } : r)));
-        if (['ready', 'needs_review', 'failed'].includes(status.state)) source.close();
+        if (finished(status.state)) source.close();
       };
       source.onerror = () => source.close();
       return source;
@@ -129,8 +130,10 @@ export default function Upload() {
           {results.length > 0 && (
             <section className="panel file-list">
               <div className="panel-heading">
-                <h2>Processing your batch</h2>
-                <span>{results.length} files</span>
+                <h2>Upload results</h2>
+                <span>
+                  {results.length} {results.length === 1 ? 'file' : 'files'}
+                </span>
               </div>
               {results.map((row, i) => (
                 <div className="file-row" key={i}>
@@ -140,11 +143,18 @@ export default function Upload() {
                     <small>
                       {row.duplicate
                         ? 'This file already exists in your archive.'
-                        : row.error || 'Text extraction and classification'}
+                        : row.adminReviewRequired
+                          ? 'File received. An administrator must review it before you can open it.'
+                          : row.error ||
+                            (row.state === 'needs_review'
+                              ? 'Open the document to review its details.'
+                              : 'Text extraction and classification')}
                     </small>
-                    {row.documentId && (
-                      <Link to={'/documents/' + row.documentId}>Open document</Link>
-                    )}
+                    {row.documentId &&
+                      !row.adminReviewRequired &&
+                      (row.duplicate || finished(row.state)) && (
+                        <Link to={'/documents/' + row.documentId}>Open document</Link>
+                      )}
                   </div>
                   <Status value={row.duplicate ? 'duplicate' : row.error ? 'failed' : row.state} />
                 </div>

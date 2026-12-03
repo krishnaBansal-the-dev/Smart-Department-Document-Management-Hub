@@ -3,18 +3,24 @@ import { Version } from '../models/Version.js';
 import { Document } from '../models/Document.js';
 import { canRead } from '../services/accessFilter.js';
 import { id, fail } from '../utils/errors.js';
-import { getQueue } from '../queue/queues.js';
 const router = express.Router();
 async function status(req) {
   const v = await Version.findById(id(req.params.id));
   const doc = v && (await Document.findById(v.documentId));
+  const canOpen = canRead(req.user, doc);
   if (
     !doc ||
     doc.status === 'deleted' ||
-    (!canRead(req.user, doc) && String(v.requestedBy) !== String(req.user._id))
+    (!canOpen && String(v.requestedBy) !== String(req.user._id))
   )
     throw fail(404, 'Job not found');
-  return { id: v._id, state: v.state, error: v.error, documentId: doc._id };
+  return {
+    id: v._id,
+    state: v.state,
+    error: v.error,
+    documentId: canOpen ? doc._id : null,
+    adminReviewRequired: !canOpen,
+  };
 }
 router.get('/api/jobs/:id', async (req, res) => res.json(await status(req)));
 router.get('/api/jobs/:id/events', async (req, res) => {

@@ -938,6 +938,44 @@ pre {
 .graph {
   height: 600px;
 }
+.graph-unlinked {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.graph-unlinked input {
+  width: auto;
+  min-height: 0;
+  margin: 0;
+}
+.graph .connection-node {
+  width: 224px;
+  min-height: 78px;
+  padding: 12px;
+  border: 1px solid #839990;
+  border-radius: 8px;
+  background: #fff;
+  color: #183e32;
+  cursor: pointer;
+  text-align: left;
+}
+.graph .connection-node small {
+  display: block;
+  color: #46645a;
+  text-transform: capitalize;
+}
+.graph .connection-node strong {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-height: 1.3;
+}
+.graph .connection-match {
+  border-color: #a8581c;
+  background: #fff2df;
+  box-shadow: 0 0 0 2px #a8581c;
+}
 .react-flow__node strong {
   display: block;
   margin-top: 7px;

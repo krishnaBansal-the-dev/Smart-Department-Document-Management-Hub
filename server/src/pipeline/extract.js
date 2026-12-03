@@ -1,17 +1,29 @@
-import { normalizeDate } from '../pipeline/dates.js';
+import { extractIdentifiers } from './identifiers.js';
+import { extractDates } from './dates.js';
 import { classify, classifyWithEmbeddings } from '../pipeline/classify.js';
 
 function parseMetadata(text) {
-  const dates = [...text.matchAll(/\b(?:\d{4}-\d{2}-\d{2}|\d{2}\/\d{2}\/\d{4})\b/g)]
-    .map((m) => normalizeDate(m[0]))
-    .filter(Boolean);
+  const identifiers = extractIdentifiers(text);
   return {
-    dates: [...new Set(dates)],
-    rollNumbers: [...new Set(text.match(/\b\d{2}[A-Z]{2,6}\d{3,5}\b/g) || [])],
+    dates: extractDates(text),
+    facultyIds: [
+      ...new Set(
+        (text.match(/\bFAC[ \t]*[-‐‑‒–—][ \t]*\d{3,8}\b/gi) || []).map((value) =>
+          value.toUpperCase().replace(/[ \t]*[-‐‑‒–—][ \t]*/, '-'),
+        ),
+      ),
+    ],
+    rollNumbers: identifiers.rollNumbers,
+    patentNumbers: identifiers.patentNumbers,
     amounts: text.match(/(?:INR|Rs\.?|\u20B9)\s*[\d,]+(?:\.\d{2})?/g) || [],
     referenceNumbers: [
-      ...text.matchAll(/(?:ref(?:erence)?\.?\s*(?:no\.?)?)[\s:|]+([A-Z0-9/.-]+)/gi),
-    ].map((m) => m[1]),
+      ...new Set([
+        ...[...text.matchAll(/(?:ref(?:erence)?\.?\s*(?:no\.?)?)[\s:|;]+([A-Z0-9/.-]+)/gi)].map(
+          (m) => m[1].replace(/\.$/, ''),
+        ),
+        ...identifiers.patentNumbers,
+      ]),
+    ],
     names: extractNames(text),
   };
 }
@@ -19,9 +31,9 @@ function parseMetadata(text) {
 function extractNames(text) {
   const found = new Set();
   const labelPattern =
-    /^(?:student\s+name|faculty\s+name|principal\s+investigator|name|faculty|student|authors?|inventors?|applicant|coordinator|supervisor|pi)(?!\s+id\b)\s*[:|\-]?\s+([^\n|]+)/gim;
+    /^[ \t|]*(?:student[ \t]+name|faculty[ \t]+name|principal[ \t]+investigator|name|faculty|student|authors?|inven[tl]ors?|applicant|coordinator|supervisor|pi)(?![ \t]+id\b)[ \t:|\-]+([^\n|]+)/gim;
   for (const m of text.matchAll(labelPattern)) {
-    const raw = m[1].replace(/\|.*$/, '').trim();
+    const raw = m[1].trim();
     for (const part of raw.split(/[;,]/)) {
       const cleaned = part
         .replace(/[\(\[\{][^)\]\}]*[\)\]\}]/g, '')

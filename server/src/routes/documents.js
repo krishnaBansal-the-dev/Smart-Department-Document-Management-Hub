@@ -100,7 +100,15 @@ router.patch('/api/documents/:id', async (req, res) => {
     )
       throw fail(400, 'Metadata object required');
     const metadata = req.body.metadata;
-    for (const key of ['names', 'dates', 'rollNumbers', 'referenceNumbers', 'amounts'])
+    for (const key of [
+      'names',
+      'dates',
+      'facultyIds',
+      'rollNumbers',
+      'patentNumbers',
+      'referenceNumbers',
+      'amounts',
+    ])
       if (
         metadata[key] !== undefined &&
         (!Array.isArray(metadata[key]) ||

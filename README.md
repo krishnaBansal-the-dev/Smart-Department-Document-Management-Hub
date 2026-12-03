@@ -81,7 +81,7 @@ Express API (server/src/app.js)
 ## 5. Quick Start
 
 ### Option A: One-Command Demo Mode (No External DB/Redis Required)
-Starts an in-memory MongoDB, in-process OCR worker, 5 seeded role accounts, and 12 sample records on **`http://localhost:3000`**:
+Starts a temporary database, in-process OCR, six demo accounts, and **18 documents covering all 14 app categories** on **`http://localhost:3000`**. The first launch downloads MongoDB if it is not cached, then Tesseract reads the 16 supplied scans. Meeting Minutes and Accreditation use separate, labeled synthetic fixtures.
 
 ```bash
 npm install
@@ -95,14 +95,42 @@ $env:DEMO_PASSWORD='FolioDemo2026!'
 npm run demo
 ```
 
-**Demo Accounts** (password: `FolioDemo2026!`):
-- **Admin:** `admin@folio.test`
-- **Faculty:** `faculty@folio.test`
-- **Staff:** `staff@folio.test`
-- **Viewer:** `viewer@folio.test`
-- **Student:** `student@folio.test` (Roll No: `22BTCS088`)
+The demo includes 30 dataset scans and two generated PDFs across all 14 categories. Names for the Faculty and Student accounts come from the fictional sample dataset. Leena Rao is the demo staff member recorded in the generated PDFs.
+
+| Role | Name | Login | Roll number |
+| --- | --- | --- | --- |
+| Admin | Demo Admin | `admin@folio.test` | |
+| Faculty | Nidra Vaidya | `nidra.vaidya@folio.test` | |
+| Faculty | Krish Subramanian | `krish.subramanian@folio.test` | |
+| Staff | Leena Rao | `leena.rao@folio.test` | |
+| Viewer | Demo Viewer | `viewer@folio.test` | |
+| Student | Mekhala Samra | `mekhala.samra@folio.test` | `SYN-BT-001` |
+| Student | Qadim Karan | `qadim.karan@folio.test` | `SYN-BT-002` |
+
+New demo accounts use the password set in `DEMO_PASSWORD`. The Audit tab shows the Faculty, Staff, and Admin accounts associated with newly seeded uploads. Existing upload history is retained when upgrading a previously seeded database.
+
+Search for `SYN-PAT-001` as Admin or Staff to show a patent application, `DOC-01-10` for a grant sanction, and `DEMO-MIN-001` or `DEMO-ACC-001` for the generated examples. Open `DOC-01-06` and `DOC-01-15` from the Admin library to show restricted review records. A student can see only their assigned published records. The demo database resets when the process stops.
 
 ### Option B: Persistent Dev Mode (Docker MongoDB + Redis)
+
+To use the demo accounts and PDFs with `npm run dev`, start MongoDB and Redis, then run the following from the project root. The seed uses the local database and upload directory configured in `server/.env`.
+
+```powershell
+docker compose up -d mongo redis
+$env:DEMO_PASSWORD='FolioDemo2026!'
+npm run seed:demo
+npm run dev
+```
+
+Existing demo records and passwords are preserved on repeat runs. For a new login, sign in as Admin and open **Users → Add person**. Select Student and enter a roll number if applicable. Then open the document, assign that account under **Student ownership**, save, and approve an eligible document to make it visible to the student. A roll number in the PDF alone does not give a user access.
+
+If Docker Desktop is installed for your Windows user and `docker` is missing from PowerShell's path, run Compose with the local executable from that user's terminal:
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\DockerDesktop\resources\bin\docker.exe" compose up -d mongo redis
+```
+
+For a dev database without demo fixtures, use the administrator-only seed:
 ```powershell
 docker compose up -d mongo redis
 # Set ADMIN_EMAIL, ADMIN_PASSWORD (12+ chars), and APP_ORIGIN=http://127.0.0.1:5173 in server/.env

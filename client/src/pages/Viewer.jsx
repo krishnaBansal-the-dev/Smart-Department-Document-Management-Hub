@@ -18,6 +18,7 @@ export default function Viewer() {
   const [versions, setVersions] = useState([]),
     [selected, setSelected] = useState(''),
     [fields, setFields] = useState({}),
+    [metadataInput, setMetadataInput] = useState({}),
     [text, setText] = useState(''),
     [students, setStudents] = useState([]),
     [timeline, setTimeline] = useState([]),
@@ -31,6 +32,7 @@ export default function Viewer() {
   }, [id]);
   useEffect(() => {
     if (!doc) return;
+    setMetadataInput({});
     setFields({
       title: doc.title,
       category: doc.category,
@@ -53,24 +55,35 @@ export default function Viewer() {
     }
   }, [doc, id, writer]);
   useEffect(() => {
-    if (!selected) return;
+    if (!selected || !doc) return;
+    let cancelled = false;
+    setMetadataInput({});
+    const documentVersion = doc.currentVersionId || versions.at(-1)?._id;
     api('/documents/' + id + '/text/' + selected)
       .then((v) => {
+        if (cancelled) return;
         setText(v.text);
-        if (writer && doc && selected !== doc.currentVersionId)
+        if (writer)
           setFields((old) => ({
             ...old,
-            category: v.category || doc.category,
-            metadata: v.metadata || {},
+            category: selected === documentVersion ? doc.category : v.category || doc.category,
+            metadata: (selected === documentVersion ? doc.metadata : v.metadata) || {},
           }));
       })
-      .catch((e) => setFailure(e.message));
+      .catch((e) => {
+        if (!cancelled) setFailure(e.message);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [id, selected]);
   const version = versions.find((v) => v._id === selected);
+  const category = workspace?.categories.find((item) => item.id === fields.category);
   function update(key, value) {
     setFields((old) => ({ ...old, [key]: value }));
   }
   function metadata(key, value) {
+    setMetadataInput((old) => ({ ...old, [key]: value }));
     setFields((old) => ({
       ...old,
       metadata: {
@@ -209,29 +222,41 @@ export default function Viewer() {
                       value={fields.category || ''}
                       onChange={(e) => update('category', e.target.value)}
                     >
-                      {workspace?.categories.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.label}
-                        </option>
-                      ))}
+                      {['Faculty', 'Department', 'Students'].map((group) => {
+                        const choices = workspace?.categories.filter(
+                          (item) => item.group === group,
+                        );
+                        if (!choices?.length) return null;
+                        return (
+                          <optgroup key={group} label={group}>
+                            {choices.map((choice) => (
+                              <option key={choice.id} value={choice.id}>
+                                {choice.label}
+                              </option>
+                            ))}
+                          </optgroup>
+                        );
+                      })}
                     </select>
                   </Field>
                   {[
-                    ['names', 'Names'],
+                    ['names', 'Names (faculty, inventors, or other people listed)'],
+                    ['facultyIds', 'Faculty IDs'],
                     ['dates', 'Dates (YYYY-MM-DD)'],
-                    ['rollNumbers', 'Roll numbers'],
+                    ['rollNumbers', 'Roll numbers / student IDs'],
+                    ['patentNumbers', 'Patent / application numbers'],
                     ['referenceNumbers', 'Reference numbers'],
                     ['amounts', 'Grant amounts'],
                   ].map(([key, title]) => (
                     <Field
                       key={key}
                       label={title}
-                      value={(fields.metadata?.[key] || []).join(', ')}
+                      value={metadataInput[key] ?? (fields.metadata?.[key] || []).join(', ')}
                       onChange={(e) => metadata(key, e.target.value)}
                       placeholder="Separate multiple values with commas"
                     />
                   ))}
-                  {writer && (
+                  {writer && (category?.studentVisible || Boolean(fields.studentIds?.length)) && (
                     <Field label="Student ownership">
                       <select
                         multiple

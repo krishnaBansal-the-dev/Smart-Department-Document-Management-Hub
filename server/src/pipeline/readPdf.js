@@ -48,7 +48,7 @@ export async function read(file, mime) {
   if ((metadata.pages || 1) > 50) throw new Error('Image exceeds 50-page limit');
   const pages = [];
   for (let i = 0; i < (metadata.pages || 1); i++)
-    pages.push(await localImage(await sharp(file, { page: i }).png().toBuffer()));
+    pages.push(await localImage(await sharp(file, { page: i }).autoOrient().png().toBuffer()));
   return combine(pages);
 }
 

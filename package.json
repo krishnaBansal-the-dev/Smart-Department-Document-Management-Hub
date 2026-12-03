@@ -15,7 +15,8 @@
     "test": "npm test --prefix server",
     "format": "prettier --write \"client/src/**/*.{js,jsx,css}\" \"server/{src,worker,scripts,tests}/**/*.js\"",
     "format:check": "prettier --check \"client/src/**/*.{js,jsx,css}\" \"server/{src,worker,scripts,tests}/**/*.js\"",
-    "demo": "npm run build && npm run demo --prefix server"
+    "demo": "npm run build && npm run demo --prefix server",
+    "seed:demo": "npm run demo --prefix server -- --seed-dev"
   },
   "devDependencies": {
     "concurrently": "^9.2.0",
