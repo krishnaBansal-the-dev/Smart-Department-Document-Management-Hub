@@ -1,6 +1,6 @@
 # Environment settings
 
-The actual local files server/.env and client/.env are created and ignored by Git. Commit only their .env.example templates. No API keys or passwords were generated or inserted.
+Copy `server/.env.example` and `client/.env.example` to the corresponding local `.env` files on a fresh checkout. Git ignores the local files. Commit only the templates.
 
 ## Fill in server/.env
 
@@ -13,7 +13,7 @@ The actual local files server/.env and client/.env are created and ignored by Gi
 | ADMIN_EMAIL | Your chosen administrator email for the seed command |
 | ADMIN_PASSWORD | Your own password, at least 12 characters, for initial administrator creation |
 | DEMO_PASSWORD | Your own temporary demo password, at least 12 characters, only if using demo mode |
-| DEMO_EMAIL_DOMAIN | Domain for the five synthetic demo accounts; currently folio.test |
+| DEMO_EMAIL_DOMAIN | Domain for the demo accounts; defaults to folio.test |
 | PORT / HOST | Backend listening port and address |
 | APP_ORIGIN | Exact browser origin, no trailing slash: http://localhost:3000 for built/demo UI, http://localhost:5173 for Vite development; use your HTTPS URL when deployed |
 | UPLOAD_DIR | Persistent upload storage path, relative to server/ or absolute |
@@ -26,9 +26,9 @@ No Groq key is used. Tesseract and local embeddings require no API keys. Keep AP
 
 ## Run
 
-For a demo, fill DEMO_PASSWORD, keep APP_ORIGIN matched to PORT, and run `npm run demo` from the repository root. Demo mode intentionally starts a temporary MongoDB and in-process queue. It does not connect to your persistent MONGO_URI. Account emails are admin@<DEMO_EMAIL_DOMAIN>, staff@<DEMO_EMAIL_DOMAIN>, faculty@<DEMO_EMAIL_DOMAIN>, viewer@<DEMO_EMAIL_DOMAIN> and student@<DEMO_EMAIL_DOMAIN>. Passwords are no longer printed in logs.
+For a demo, set `DEMO_PASSWORD` and match `APP_ORIGIN` to the browser URL and backend port. Run `npm run demo` from the repository root to start a temporary MongoDB and an in-process queue. The [README lists the demo accounts](../README.md#option-a-demo-mode-temporary-database).
 
-For persistent development, start MongoDB/Redis, fill their connections and ADMIN_EMAIL/ADMIN_PASSWORD, run `npm run seed --prefix server`, set APP_ORIGIN to your Vite URL, then run `npm run dev` and `npm run dev:worker` in separate terminals. Seeding creates the administrator only if absent; it does not reset existing accounts.
+For persistent development, start MongoDB and Redis and set `APP_ORIGIN` to your Vite URL. Run `npm run seed:demo` for the named demo accounts and PDFs, or configure `ADMIN_EMAIL` and `ADMIN_PASSWORD` and run `npm run seed --prefix server` to create the initial administrator. Run `npm run dev` from the root to launch the API, worker, and frontend together.
 
 For a built persistent frontend use `npm run build`, `npm start`, and `npm run worker --prefix server`; set APP_ORIGIN to the backend's browser URL.
 

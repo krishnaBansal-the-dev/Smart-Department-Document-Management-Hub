@@ -80,20 +80,31 @@ Express API (server/src/app.js)
 
 ## 5. Quick Start
 
-### Option A: One-Command Demo Mode (No External DB/Redis Required)
-Starts a temporary database, in-process OCR, six demo accounts, and **18 documents covering all 14 app categories** on **`http://localhost:3000`**. The first launch downloads MongoDB if it is not cached, then Tesseract reads the 16 supplied scans. Meeting Minutes and Accreditation use separate, labeled synthetic fixtures.
+### First-time setup
 
-```bash
-npm install
-npm install --prefix client
-npm install --prefix server
+From the repository root in PowerShell:
+
+```powershell
+npm ci
+npm ci --prefix client
+npm ci --prefix server
+if (!(Test-Path server/.env)) { Copy-Item server/.env.example server/.env }
+if (!(Test-Path client/.env)) { Copy-Item client/.env.example client/.env }
+npm run ocr:download --prefix server
+npm run model:download --prefix server
 ```
 
-In PowerShell:
+### Option A: Demo Mode (Temporary Database)
+
+Starts a temporary MongoDB and in-process OCR with seven demo accounts and **32 documents across all 14 categories**. The first launch downloads MongoDB if it is missing from the cache.
+
 ```powershell
-$env:DEMO_PASSWORD='FolioDemo2026!'
+$env:APP_ORIGIN = 'http://127.0.0.1:3000'
+$env:DEMO_PASSWORD = Read-Host 'Choose a demo password (at least 12 characters)'
 npm run demo
 ```
+
+Open **`http://127.0.0.1:3000`**.
 
 The demo includes 30 dataset scans and two generated PDFs across all 14 categories. Names for the Faculty and Student accounts come from the fictional sample dataset. Leena Rao is the demo staff member recorded in the generated PDFs.
 
@@ -117,7 +128,8 @@ To use the demo accounts and PDFs with `npm run dev`, start MongoDB and Redis, t
 
 ```powershell
 docker compose up -d mongo redis
-$env:DEMO_PASSWORD='FolioDemo2026!'
+$env:APP_ORIGIN = 'http://127.0.0.1:5173'
+$env:DEMO_PASSWORD = Read-Host 'Choose a demo password (at least 12 characters)'
 npm run seed:demo
 npm run dev
 ```
@@ -155,12 +167,8 @@ docker compose exec api node scripts/seed.js
 
 ## 6. Verification & Tests
 
-```bash
-# Download offline OCR & embedding assets (first-time setup)
-npm run ocr:download --prefix server
-npm run model:download --prefix server
-
-# Run backend test suite (RBAC, student isolation, dates, CSV, redaction, versions, audit chain)
+```powershell
+$env:RUN_SEMANTIC_TESTS = 'true'
 npm test
 ```
 

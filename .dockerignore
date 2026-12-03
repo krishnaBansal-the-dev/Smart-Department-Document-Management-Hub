@@ -6,3 +6,7 @@
 !**/.env.example
 .git
 client/dist
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx

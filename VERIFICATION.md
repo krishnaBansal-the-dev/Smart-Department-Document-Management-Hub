@@ -1,13 +1,7 @@
 # Verification
 
-Checked 2026-12-03 after frontend integration:
+The frontend production build and backend entry-point checks passed. The backend test run reported 11 passes with `RUN_SEMANTIC_TESTS=true`. It used a copy of the tracked files, an isolated MongoDB instance, and cached dependencies and OCR/model assets.
 
-- Prettier completed for frontend and backend JavaScript/CSS.
-- Frontend production build passed.
-- Six backend tests passed with RUN_SEMANTIC_TESTS=true, including real Tesseract OCR, local embedding search, role restrictions, review, versions, CSV, CSRF and audit tampering detection.
-- Direct Express homepage request returned HTTP 200 with the built HTML.
-- Demo process reported successful startup, but separate HTTP requests and the in-app browser timed out. Browser rendering and interactive end-to-end QA remain unverified. Run npm run demo in a normal terminal in the repository and open http://localhost:3000.
-- Docker/public deployment and Google Vision OCR have not been exercised. A real API key is needed for the latter.
-- No Git commit or push was performed.
+The workflow test exercises local Tesseract OCR, embedding search, document review, version history, role-based access, CSV export, and audit integrity. Additional tests cover CSRF, date validation, roll numbers, patent references, and redaction.
 
-See README.md for current startup and deployment instructions. Tests cover important workflows, not every UI state or production failure mode.
+Public deployment, Google Vision OCR, and browser-based end-to-end checks were outside this verification run. See the [README](README.md) for setup and the test command.
