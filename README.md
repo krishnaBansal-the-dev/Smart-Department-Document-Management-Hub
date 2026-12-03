@@ -146,8 +146,3 @@ Sample scanned test PDFs (`DOC-01-01.pdf` – `DOC-04-05.pdf`) are included in `
 - **Date ambiguity:** Slash-delimited dates like `14/08/2025` are parsed strictly as `DD/MM/YYYY` (see [`docs/decisions.md`](docs/decisions.md)).
 - **Local vs. Atlas Vector Search:** Local/demo environments compute cosine similarity over `Chunk` documents in Node.js with `accessFilter` pre-filtering; production Atlas deployments can attach Atlas Search and Vector Search indexes.
 
----
-
-## 8. Team Split
-
-Detailed equal full-stack ownership for **Abhay Yadav** and **Krishna Bansal** is documented in [`docs/team-split-and-git.md`](docs/team-split-and-git.md).
