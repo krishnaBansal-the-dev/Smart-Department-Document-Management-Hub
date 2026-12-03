@@ -1,0 +1,48 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    ports: ["${PORT:-3000}:${PORT:-3000}"]
+    env_file: ./server/.env
+    environment:
+      HOST: 0.0.0.0
+      MONGO_URI: mongodb://mongo:27017/documenthub
+      REDIS_URL: redis://redis:6379
+      UPLOAD_DIR: /app/server/data/uploads
+      TESSDATA_PATH: /app/server/assets
+      EMBEDDING_CACHE_DIR: /app/server/assets/models
+    volumes: ["uploads:/app/server/data/uploads"]
+    depends_on: [mongo, redis]
+    restart: unless-stopped
+  worker:
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    command: ["node", "worker/index.js"]
+    env_file: ./server/.env
+    environment:
+      HOST: 0.0.0.0
+      MONGO_URI: mongodb://mongo:27017/documenthub
+      REDIS_URL: redis://redis:6379
+      UPLOAD_DIR: /app/server/data/uploads
+      TESSDATA_PATH: /app/server/assets
+      EMBEDDING_CACHE_DIR: /app/server/assets/models
+    volumes: ["uploads:/app/server/data/uploads"]
+    depends_on: [mongo, redis]
+    restart: unless-stopped
+  mongo:
+    image: mongo:8
+    ports: ["127.0.0.1:27017:27017"]
+    volumes: ["mongo:/data/db"]
+    restart: unless-stopped
+  redis:
+    image: redis:7-alpine
+    ports: ["127.0.0.1:6379:6379"]
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    volumes: ["redis:/data"]
+    restart: unless-stopped
+volumes:
+  uploads:
+  mongo:
+  redis:

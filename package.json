@@ -1,0 +1,24 @@
+{
+  "name": "folio-document-hub",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "dev": "concurrently -k -n api,worker,web \"npm run dev --prefix server\" \"npm run dev:worker --prefix server\" \"npm run dev --prefix client\"",
+    "dev:worker": "npm run dev:worker --prefix server",
+    "build": "npm run build:frontend && npm run build:backend",
+    "build:frontend": "npm run build --prefix client",
+    "build:backend": "npm run build --prefix server",
+    "preview:frontend": "npm run preview --prefix client",
+    "start": "npm start --prefix server",
+    "start:backend": "npm start --prefix server",
+    "start:worker": "npm run worker --prefix server",
+    "test": "npm test --prefix server",
+    "format": "prettier --write \"client/src/**/*.{js,jsx,css}\" \"server/{src,worker,scripts,tests}/**/*.js\"",
+    "format:check": "prettier --check \"client/src/**/*.{js,jsx,css}\" \"server/{src,worker,scripts,tests}/**/*.js\"",
+    "demo": "npm run build && npm run demo --prefix server"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.0",
+    "prettier": "^3.6.0"
+  }
+}

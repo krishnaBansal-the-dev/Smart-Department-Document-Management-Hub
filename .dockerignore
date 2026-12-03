@@ -1,0 +1,8 @@
+**/node_modules
+**/assets
+**/data
+**/.env
+**/.env.*
+!**/.env.example
+.git
+client/dist
