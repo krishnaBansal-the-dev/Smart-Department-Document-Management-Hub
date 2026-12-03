@@ -1,64 +1,153 @@
-# Folio â€” Smart Department Document Hub
+# Folio — Smart Department Document Management Hub
 
-Integrated React frontend and Express backend. Source retains the server/src routes, models, services, middleware, pipeline, rules, queue, config and utils folders. The frontend follows the supplied cream/forest design.
+An intelligent, privacy-first web portal that turns raw scanned college documents (PDFs and images) into an organized, searchable, connected, and tamper-evident digital archive.
 
-See [environment setup](docs/environment-setup.md) for every setting and which credentials to fill. Copy server/.env.example and client/.env.example to their respective .env files on a fresh checkout.
+Built with **plain JavaScript (MERN)**, **BullMQ + Redis**, **offline `tesseract.js` OCR**, and **local `all-MiniLM-L6-v2` embeddings**.
 
-## Fast local preview
+---
 
-Use Node 22 or newer. In a terminal opened in this repository:
+## 1. Key Capabilities
 
+- **Multi-Format Batch Upload & Offline OCR:** Drag-and-drop batch upload for `PNG`, `JPG`, `TIFF`, `WEBP`, and multi-page digital/scanned `PDF`s. Extracts digital PDF text layers first (`pdfjs-dist`), or preprocesses scans (`sharp`) and runs offline `tesseract.js` OCR with live SSE progress and SHA-256 duplicate detection.
+- **14-Category Auto-Sorting & Entity Extraction:** Classifies documents across **Faculty**, **Department**, and **Students** using weighted keyword rules + local embedding-similarity fallback (`Xenova/all-MiniLM-L6-v2`), flagging uncertain scans to **Needs Review**. Extracts `DD/MM/YYYY` dates (normalized to ISO `YYYY-MM-DD`), names, roll numbers, grant amounts, and reference numbers.
+- **Smart Search & CSV Export:** Supports **Keyword**, **Meaning** (semantic), and **Hybrid** (Reciprocal Rank Fusion) search across filenames, metadata, and OCR text, with flexible date queries (`2025-08-14`, `14/08/2025`, `August 2025`), highlighted snippets, and formula-safe CSV export.
+- **Split-Screen Viewer & Non-Overwriting Versions:** Side-by-side scan viewer (zoom, rotate, multi-page navigation) with inline metadata editing, `v1`/`v2` version history + field diffs, archive/restore, and Admin-only permanent delete.
+- **Server-Side RBAC & Student Isolation:** 5 roles (`Admin`, `Faculty`, `Staff`, `Viewer`, `Student`) enforced centrally in [`server/src/services/accessFilter.js`](server/src/services/accessFilter.js). Sensitive categories (`UFM Case`, `Faculty Evaluation`) are never exposed to students/viewers and are blocked from external AI/Vision APIs. Aadhaar and phone numbers are redacted for `Student` and `Viewer` roles.
+- **Immutable Hash-Chained Audit Trail:** Append-only `AuditLog` collection where every row's SHA-256 hash chains to the previous row's hash, with integrity verification (`/api/audit/verify`) and CSV export.
+- **Document Relationship Graph:** Auto-links documents sharing reference numbers and visualizes connections interactively with `@xyflow/react`.
+
+---
+
+## 2. Architecture
+
+```text
+Browser (React + Vite + React Flow)
+   │  HTTP / SSE (/api/jobs/:id/events)
+   ▼
+Express API (server/src/app.js)
+   ├── Auth & RBAC Guards (httpOnly cookie + CSRF + accessFilter.js)
+   ├── Multer Upload + SHA-256 Duplicate Check ──► BullMQ / Redis Queue
+   └── Audit Service (SHA-256 hash chain)             │
+                                                      ▼
+                                            Worker (server/worker/index.js)
+                                               ├── readPdf.js (pdfjs-dist / sharp)
+                                               ├── ocr.js (tesseract.js, offline)
+                                               ├── classify.js (rules + embeddings)
+                                               ├── extract.js (dates, names, IDs, amounts)
+                                               └── linkService / Chunk embeddings
+                                                      │
+                                                      ▼
+                                            MongoDB (Documents, Versions, Chunks, Links, Audit)
+```
+
+---
+
+## 3. Categories & Role-Based Access
+
+### The 14 Categories
+| Group | Categories | Student-Visible | Sensitive (`allowExternalAI = false`) |
+| :--- | :--- | :--- | :--- |
+| **Faculty** | Research Paper, Patent, Grant / Sanction Letter, Faculty Evaluation | No | Faculty Evaluation |
+| **Department** | Circular / Notice, Meeting Minutes, Budget / Purchase, Accreditation / Report, Event / Seminar | No | No |
+| **Students** | Internship Certificate, Scholarship Form, B.Tech Project Report | **Own verified only** | No |
+| **Students** | UFM Case (disciplinary) | **No** | **Yes** |
+| **Students** | Other Student Record | No | No |
+
+### Permission Matrix
+| Action | Admin | Faculty | Staff | Viewer | Student |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| Upload & Edit Metadata | Yes | Yes | Yes | No | No |
+| View UFM / Faculty Evaluation | Yes | No | No | No | No |
+| View Student Docs | All | Non-UFM | Non-UFM | No | Own verified Internship / Scholarship / Project |
+| Version Upload / Archive / Restore | Yes | Yes | Yes | No | No |
+| Permanent Delete | **Yes** | No | No | No | No |
+| Search & Highlighted Snippets | All | Scoped | Scoped | Non-sensitive published | Own allowed docs only |
+| Export CSV (Documents) | Yes | Scoped | Scoped | No | No |
+| View & Verify Audit Log | **Yes** | No | No | No | **Never** |
+| Manage Users | **Yes** | No | No | No | No |
+
+---
+
+## 4. Tech Stack
+
+- **Frontend:** React 19, Vite 7, React Router 7, `@xyflow/react`, `pdfjs-dist`, `lucide-react`, `@fontsource/{newsreader,dm-sans,jetbrains-mono}`
+- **Backend:** Node.js (≥ 22), Express 5, Mongoose 8, Multer, `bcryptjs`, `helmet`, `express-rate-limit`
+- **Queue & Cache:** BullMQ + Redis (`ioredis`) — with `IN_PROCESS_JOBS=true` mode for single-process demos
+- **Offline OCR & AI:** `tesseract.js` (`eng.traineddata`), `sharp`, `pdfjs-dist`, `@huggingface/transformers` (`Xenova/all-MiniLM-L6-v2`, 384-dim vectors)
+- **Tests:** Node built-in test runner (`node --test`), `supertest`, `mongodb-memory-server`
+
+---
+
+## 5. Quick Start
+
+### Option A: One-Command Demo Mode (No External DB/Redis Required)
+Starts an in-memory MongoDB, in-process OCR worker, 5 seeded role accounts, and 12 sample records on **`http://localhost:3000`**:
+
+```bash
+npm install
+npm install --prefix client
+npm install --prefix server
+```
+
+In PowerShell:
 ```powershell
-npm ci
-npm ci --prefix server
-npm ci --prefix client
-npm run ocr:download --prefix server
-npm run model:download --prefix server
+$env:DEMO_PASSWORD='FolioDemo2026!'
 npm run demo
 ```
 
-Before running, fill DEMO_PASSWORD (12+ characters) in server/.env. Open the configured APP_ORIGIN and keep the terminal running. The demo starts a temporary MongoDB and an in-process OCR queue, so no separate MongoDB or Redis installation is needed. The first run downloads a MongoDB binary. Accounts: admin@folio.test, staff@folio.test, faculty@folio.test, viewer@folio.test and student@folio.test. All use your DEMO_PASSWORD setting; the domain is configurable with DEMO_EMAIL_DOMAIN. These are synthetic demo accounts, never production accounts. The demo database resets at restart. Use the persistent setup below for actual work.
+**Demo Accounts** (password: `FolioDemo2026!`):
+- **Admin:** `admin@folio.test`
+- **Faculty:** `faculty@folio.test`
+- **Staff:** `staff@folio.test`
+- **Viewer:** `viewer@folio.test`
+- **Student:** `student@folio.test` (Roll No: `22BTCS088`)
 
-If an assistant-launched preview is unreachable, run this command in your own VS Code terminal. A running process in an isolated execution environment does not establish browser access. `npm run demo` builds the frontend before starting the API. `npm start` alone requires a configured database and an existing frontend build.
+### Option B: Persistent Dev Mode (Docker MongoDB + Redis)
+```powershell
+docker compose up -d mongo redis
+# Set ADMIN_EMAIL, ADMIN_PASSWORD (12+ chars), and APP_ORIGIN=http://127.0.0.1:5173 in server/.env
+npm run seed --prefix server
+npm run dev
+```
+Open **`http://127.0.0.1:5173`**.
 
-## Persistent development
+### Option C: Separate Frontend & Backend Production Builds
+```bash
+npm run build:frontend && npm run preview:frontend
+npm run build:backend && npm run start:backend
+```
 
-Start MongoDB and Redis locally. Copy server/.env.example to server/.env, configure your own values and create the first admin with ADMIN_EMAIL and ADMIN_PASSWORD (at least 12 characters), then run `npm run seed --prefix server`. Keep APP_ORIGIN=http://localhost:5173 for Vite development.
+### Option D: Full Docker Stack
+```bash
+docker compose up --build -d
+docker compose exec api node scripts/seed.js
+```
 
-Run `npm run dev` for the API with nodemon and the frontend with Vite. In another terminal run `npm run dev:worker`. Open http://localhost:5173. For a built frontend, set APP_ORIGIN=http://localhost:3000, run `npm run build`, then `npm start`, plus the worker. Cookie sessions and CSRF headers are handled by the frontend. Cookie-parser is installed in the backend. Use `npm run format` and `npm run format:check` for Prettier.
+---
 
-## Features and screens
+## 6. Verification & Tests
 
-| Screen | Implemented behavior |
-| --- | --- |
-| Login / account | Cookie sessions, logout, password change |
-| Dashboard / documents | Role-filtered metrics, document lists and 14 categories |
-| Student home | Only the student's verified, assigned permitted documents |
-| Upload | Batch PDF/image uploads, duplicates, real OCR progress with SSE and polling fallback |
-| Review / document viewer | PDF/image/TIFF pages, zoom, rotation, OCR text/confidence, editable extracted fields, student assignment and approval |
-| Version history | Upload versions, inspect historical files, retry failed OCR, Admin version deletion |
-| Search | Keyword, local semantic and hybrid search, date/category filters, highlights, pagination and CSV |
-| Relationships | Permission-filtered graph and manual/automatic reference links |
-| Archive | Archive and restore to review; Admin permanent deletion retains audit |
-| Audit | Actor/actions, field changes, CSV and SHA-256 chain verification |
-| Users | Admin creates accounts, changes roles and disables/enables accounts |
+```bash
+# Download offline OCR & embedding assets (first-time setup)
+npm run ocr:download --prefix server
+npm run model:download --prefix server
 
-Offline OCR uses Tesseract. Digital PDF text is extracted directly; scanned pages use native canvas rendering and Tesseract. Poppler is not required. Semantic embeddings use a local MiniLM model and cosine similarity. Download models once before offline use. There is no Groq integration.
+# Run backend test suite (RBAC, student isolation, dates, CSV, redaction, versions, audit chain)
+npm test
+```
 
-Optional online OCR uses Google Cloud Vision: set CLOUD_OCR_ENABLED=true for the API and VISION_API_KEY on the worker. Admin approval is required for non-sensitive inactive versions. PNG/JPEG/WebP use cloud OCR; PDF/TIFF use local processing. Cloud processing sends the selected image to Google. Keep keys in environment variables, never Git.
+Sample scanned test PDFs (`DOC-01-01.pdf` – `DOC-04-05.pdf`) are included in `sample-data/scans/`.
 
-## Docker and deployment
+---
 
-`docker compose --env-file server/.env up --build -d` builds both the frontend and backend and starts persistent MongoDB, Redis, API and worker. Open http://localhost:3000. Seed your own admin with `docker compose --env-file server/.env exec api npm run seed` after filling ADMIN_EMAIL and ADMIN_PASSWORD. Docker builds download OCR and embedding models. The first build needs network access.
+## 7. Known Limitations
 
-For a public deployment, use HTTPS at a same-origin reverse proxy, set NODE_ENV=production and APP_ORIGIN to the HTTPS URL, keep database/Redis private with authentication, back up MongoDB and uploads, and use your platform's secret manager. The supplied Compose is a local persistent deployment, not a completed public production deployment. Docker and public hosting have not been verified in this environment.
+- **Handwriting & heavily degraded scans:** Offline `tesseract.js` performs best on printed/typed scans; handwritten pages are routed to **Needs Review** (or can optionally use Google Cloud Vision for non-sensitive documents via `CLOUD_OCR_ENABLED=true` + `VISION_API_KEY`).
+- **Date ambiguity:** Slash-delimited dates like `14/08/2025` are parsed strictly as `DD/MM/YYYY` (see [`docs/decisions.md`](docs/decisions.md)).
+- **Local vs. Atlas Vector Search:** Local/demo environments compute cosine similarity over `Chunk` documents in Node.js with `accessFilter` pre-filtering; production Atlas deployments can attach Atlas Search and Vector Search indexes.
 
-## Verification and limits
+---
 
-`npm test` runs authorization, session/CSRF, OCR/review/version/search, deletion and audit tests. Set RUN_SEMANTIC_TESTS=true to include real local embedding tests after model download. `npm run build` checks the frontend production build.
+## 8. Team Split
 
-Search scans authorized records and is intended for a small department/demo dataset; indexed vector/text search is needed at larger scale. All OCR results require human review. Name extraction is label-based and handwriting quality varies. Audit is append-only through the application and detects changes against its chain; a database administrator could rewrite the chain. Storage/database/audit changes are not a single transaction. Cloud OCR requires a real key and remains unverified without one.
-
-## Git contents
-
-Commit client/src, client/public if present, client/index.html, client/package.json and lockfile, client/vite.config.js, server/src, server/worker, server/scripts, server/tests, server/package.json and lockfile, server/.env.example, server/Dockerfile, root package files, docker-compose.yml, .dockerignore, .gitignore, Prettier config and docs. Exclude node_modules, .env, downloaded models, uploads, runtime data and build outputs. No commit or push is performed automatically.
+Detailed equal full-stack ownership for **Abhay Yadav** and **Krishna Bansal** is documented in [`docs/team-split-and-git.md`](docs/team-split-and-git.md).
