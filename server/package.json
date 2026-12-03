@@ -1,0 +1,44 @@
+{
+  "name": "smart-doc-hub-backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node --check src/index.js && node --check src/app.js && node --check worker/index.js",
+    "start": "node --env-file-if-exists=.env src/index.js",
+    "worker": "node --env-file-if-exists=.env worker/index.js",
+    "seed": "node --env-file-if-exists=.env scripts/seed.js",
+    "test": "node --import ./scripts/test-env.js --test",
+    "dev": "nodemon --exec \"node --env-file-if-exists=.env\" src/index.js",
+    "dev:worker": "nodemon --exec \"node --env-file-if-exists=.env\" worker/index.js",
+    "demo": "node --env-file-if-exists=.env scripts/demo.js",
+    "model:download": "node --env-file-if-exists=.env scripts/downloadModel.js",
+    "ocr:download": "node --env-file-if-exists=.env scripts/fetchOcrAssets.js"
+  },
+  "dependencies": {
+    "@huggingface/transformers": "^3.7.0",
+    "@napi-rs/canvas": "^1.2.1",
+    "bcryptjs": "^3.0.2",
+    "bullmq": "^5.61.0",
+    "cookie-parser": "^1.4.7",
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.1.0",
+    "file-type": "^21.0.0",
+    "helmet": "^8.1.0",
+    "ioredis": "^5.8.1",
+    "mongoose": "^8.19.0",
+    "multer": "^2.0.2",
+    "pdf-parse": "^1.1.1",
+    "pdfjs-dist": "^6.5.438",
+    "sharp": "^0.34.4",
+    "tesseract.js": "^6.0.1"
+  },
+  "devDependencies": {
+    "mongodb-memory-server": "^10.2.0",
+    "nodemon": "^3.1.10",
+    "supertest": "^7.1.4"
+  }
+}
