@@ -1,0 +1,65 @@
+# Backend structure
+
+The entry points are server/src/index.js and server/worker/index.js. app.js mounts feature routes. The API URLs are preserved.
+
+- server/.dockerignore
+- server/.env.example
+- server/Dockerfile
+- server/package-lock.json
+- server/package.json
+- server/scripts/seed.js
+- server/src/app.js
+- server/src/config/categories.js
+- server/src/config/db.js
+- server/src/config/env.js
+- server/src/config/permissions.js
+- server/src/config/redis.js
+- server/src/index.js
+- server/src/middleware/authenticate.js
+- server/src/middleware/authorize.js
+- server/src/middleware/rateLimit.js
+- server/src/middleware/upload.js
+- server/src/models/AuditLog.js
+- server/src/models/Document.js
+- server/src/models/Link.js
+- server/src/models/Session.js
+- server/src/models/User.js
+- server/src/models/Version.js
+- server/src/pipeline/classify.js
+- server/src/pipeline/dates.js
+- server/src/pipeline/extract.js
+- server/src/pipeline/index.js
+- server/src/pipeline/ocr.js
+- server/src/pipeline/preprocess.js
+- server/src/pipeline/readPdf.js
+- server/src/pipeline/visionOcr.js
+- server/src/queue/queues.js
+- server/src/routes/audit.js
+- server/src/routes/auth.js
+- server/src/routes/documents.js
+- server/src/routes/health.js
+- server/src/routes/jobs.js
+- server/src/routes/links.js
+- server/src/routes/review.js
+- server/src/routes/search.js
+- server/src/routes/uploads.js
+- server/src/routes/users.js
+- server/src/routes/versions.js
+- server/src/rules/categoryKeywords.js
+- server/src/services/accessFilter.js
+- server/src/services/auditService.js
+- server/src/services/documentService.js
+- server/src/services/jobService.js
+- server/src/services/linkService.js
+- server/src/services/searchService.js
+- server/src/services/storageService.js
+- server/src/services/userService.js
+- server/src/services/versionService.js
+- server/src/utils/csv.js
+- server/src/utils/errors.js
+- server/src/utils/hash.js
+- server/tests/api.test.js
+- server/tests/policy.test.js
+- server/worker/index.js
+
+Embeddings, vector chunks and SSE remain deferred as described in README.md. No empty placeholder modules are included for those features. Runtime uploads use the configured private data volume.
