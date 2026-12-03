@@ -1,0 +1,22 @@
+export const categories = [
+  ['research-paper', 'Faculty', 'Research Paper'],
+  ['patent', 'Faculty', 'Patent'],
+  ['faculty-evaluation', 'Faculty', 'Faculty Evaluation'],
+  ['grant', 'Department', 'Grant / Sanction Letter'],
+  ['circular', 'Department', 'Circular / Notice'],
+  ['minutes', 'Department', 'Meeting Minutes'],
+  ['budget', 'Department', 'Budget / Purchase'],
+  ['accreditation', 'Department', 'Accreditation / Report'],
+  ['event', 'Department', 'Event / Seminar'],
+  ['internship', 'Students', 'Internship Certificate'],
+  ['scholarship', 'Students', 'Scholarship Form'],
+  ['project', 'Students', 'B.Tech Project Report'],
+  ['ufm', 'Students', 'UFM Case'],
+  ['other-student', 'Students', 'Other Student Record'],
+].map(([id, group, label]) => ({
+  id,
+  group,
+  label,
+  sensitive: ['ufm', 'faculty-evaluation'].includes(id),
+  studentVisible: ['internship', 'scholarship', 'project'].includes(id),
+}));

@@ -1,0 +1,13 @@
+node_modules/
+.env
+data/
+assets/
+coverage/
+*.log
+
+client/dist/
+server/assets/
+server/data/
+.env.*
+!.env.example
+.playwright/
